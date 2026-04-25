@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Help primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Entity validation
+    function isValidSnapshot(data) {
+      return data.keys().hasAll(['date', 'portfolioValue', 'capitalChange', 'dowJones', 'sp500', 'nasdaq', 'aex', 'dax']) 
+          && data.date is string 
+          && data.portfolioValue is number 
+          && data.capitalChange is number 
+          && data.dowJones is number 
+          && data.sp500 is number 
+          && data.nasdaq is number 
+          && data.aex is number 
+          && data.dax is number;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      
+      match /benchmarks/{benchmarkId} {
+        allow get: if isOwner(userId) && isValidId(benchmarkId);
+        allow list: if isOwner(userId);
+        
+        allow create: if isOwner(userId) 
+                      && isValidId(benchmarkId) 
+                      && isValidSnapshot(request.resource.data)
+                      && (request.resource.data.get('createdAt', null) == null || request.resource.data.createdAt == request.time);
+                      
+        allow update: if isOwner(userId) 
+                      && isValidId(benchmarkId) 
+                      && isValidSnapshot(request.resource.data)
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                        'date', 'portfolioValue', 'capitalChange', 'dowJones', 'sp500', 'nasdaq', 'aex', 'dax'
+                      ]);
+                      
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

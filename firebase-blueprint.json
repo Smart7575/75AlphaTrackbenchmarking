@@ -1,0 +1,28 @@
+{
+  "entities": {
+    "Snapshot": {
+      "title": "Snapshot",
+      "description": "A financial snapshot including portfolio and index values",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "portfolioValue": { "type": "number" },
+        "capitalChange": { "type": "number" },
+        "dowJones": { "type": "number" },
+        "sp500": { "type": "number" },
+        "nasdaq": { "type": "number" },
+        "aex": { "type": "number" },
+        "dax": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "portfolioValue", "capitalChange", "dowJones", "sp500", "nasdaq", "aex", "dax"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/benchmarks/{benchmarkId}": {
+      "schema": "Snapshot",
+      "description": "User specific benchmark snapshots"
+    }
+  }
+}
